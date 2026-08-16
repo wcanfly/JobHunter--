@@ -24,6 +24,7 @@ const TABLES = new Set([
   'interview_records',
   'match_reports',
   'learning_plans',
+  'offer_ratings',
   'chat_sessions',
   'chat_messages'
 ])

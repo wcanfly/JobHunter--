@@ -75,21 +75,25 @@ function OfferRating(): JSX.Element {
   const saveRate = async (): Promise<void> => {
     if (!result) return
     const values = form.getFieldsValue()
-    await window.api.db.insert('offer_ratings', {
-      company: values.company,
-      title: values.title ?? '',
-      salary: values.salary ?? '',
-      jd: values.jd ?? '',
-      score: result.rating.score,
-      dimensions: JSON.stringify(result.rating.dimensions),
-      reason: result.rating.reason,
-      pros: JSON.stringify(result.rating.pros),
-      cons: JSON.stringify(result.rating.cons),
-      sources: JSON.stringify(result.sources)
-    })
-    message.success('评分已保存')
-    setRateOpen(false)
-    load()
+    try {
+      await window.api.db.insert('offer_ratings', {
+        company: values.company ?? '',
+        title: values.title ?? '',
+        salary: values.salary ?? '',
+        jd: values.jd ?? '',
+        score: result.rating.score ?? 0,
+        dimensions: JSON.stringify(result.rating.dimensions ?? {}),
+        reason: result.rating.reason ?? '',
+        pros: JSON.stringify(result.rating.pros ?? []),
+        cons: JSON.stringify(result.rating.cons ?? []),
+        sources: JSON.stringify(result.sources ?? [])
+      })
+      message.success('评分已保存')
+      setRateOpen(false)
+      load()
+    } catch (e) {
+      message.error(`保存失败：${(e as Error).message}`)
+    }
   }
 
   const onRemove = async (id: number): Promise<void> => {

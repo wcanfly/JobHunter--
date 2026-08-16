@@ -11,7 +11,8 @@ export interface SearchResult {
 export async function searchCompany(query: string): Promise<SearchResult[]> {
   const config = getConfig()
   if (!config.searchApiKey) {
-    throw new Error('未配置搜索 API Key（Tavily），请先在「设置」中填写')
+    // 未配置搜索 Key 时静默跳过搜索（Offer 评分仍可基于已知信息评估）
+    return []
   }
 
   const resp = await fetch('https://api.tavily.com/search', {
