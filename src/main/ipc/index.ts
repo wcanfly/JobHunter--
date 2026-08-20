@@ -8,7 +8,9 @@ import {
   optimizeResume,
   generatePlan,
   rateOffer,
-  rateResume
+  rateResume,
+  summarizeConversation,
+  generateTitle
 } from '../services/ai'
 import { chat, streamChat, ChatMessage } from '../services/deepseek'
 import { searchCompany } from '../services/search'
@@ -142,4 +144,14 @@ export function registerIpcHandlers(): void {
 
   // 简历打分
   ipcMain.handle('ai:rateResume', (_e, resumeText: string) => rateResume(resumeText))
+
+  // 对话摘要压缩
+  ipcMain.handle(
+    'ai:summarizeConversation',
+    (_e, existingSummary: string, messages: { role: string; content: string }[]) =>
+      summarizeConversation(existingSummary, messages)
+  )
+
+  // 对话标题生成
+  ipcMain.handle('ai:generateTitle', (_e, firstMessage: string) => generateTitle(firstMessage))
 }

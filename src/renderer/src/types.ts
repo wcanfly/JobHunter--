@@ -106,6 +106,8 @@ export interface ChatSession {
   role: string
   context_type: string
   context_id: number | null
+  summary: string
+  summary_upto: number
   created_at: string
 }
 

@@ -12,6 +12,7 @@ export interface AppConfig {
   deepseekBaseUrl: string
   deepseekModel: string
   searchApiKey: string
+  temperature: number
 }
 
 export interface ConfigApi {
@@ -126,6 +127,8 @@ export interface AiApi {
     jd: string
   }) => Promise<OfferRateResult>
   rateResume: (resumeText: string) => Promise<ResumeRatingResult>
+  summarizeConversation: (existingSummary: string, messages: { role: string; content: string }[]) => Promise<string>
+  generateTitle: (firstMessage: string) => Promise<string>
 }
 
 export interface FileApi {

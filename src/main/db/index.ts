@@ -75,6 +75,17 @@ export async function initDatabase(): Promise<void> {
   }
   // 数据迁移：已挂 → 终止流程（精确等值匹配，天然幂等；出错应抛出而非吞掉）
   db.run("UPDATE applications SET status = '终止流程' WHERE status = '已挂'")
+  // 迁移：chat_sessions 补加摘要压缩字段（幂等）
+  try {
+    db.run("ALTER TABLE chat_sessions ADD COLUMN summary TEXT DEFAULT ''")
+  } catch {
+    /* 字段已存在 */
+  }
+  try {
+    db.run('ALTER TABLE chat_sessions ADD COLUMN summary_upto INTEGER DEFAULT 0')
+  } catch {
+    /* 字段已存在 */
+  }
   persist()
 }
 

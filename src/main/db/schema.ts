@@ -97,6 +97,8 @@ CREATE TABLE IF NOT EXISTS chat_sessions (
   role TEXT DEFAULT 'general',
   context_type TEXT DEFAULT '',
   context_id INTEGER,
+  summary TEXT DEFAULT '',
+  summary_upto INTEGER DEFAULT 0,
   created_at TEXT DEFAULT (datetime('now','localtime'))
 );
 

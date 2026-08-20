@@ -34,6 +34,9 @@ const api = {
     rateOffer: (input: { company: string; title: string; salary: string; jd: string }) =>
       ipcRenderer.invoke('offer:rate', input),
     rateResume: (resumeText: string) => ipcRenderer.invoke('ai:rateResume', resumeText),
+    summarizeConversation: (existingSummary: string, messages: { role: string; content: string }[]) =>
+      ipcRenderer.invoke('ai:summarizeConversation', existingSummary, messages),
+    generateTitle: (firstMessage: string) => ipcRenderer.invoke('ai:generateTitle', firstMessage),
     chatStream: (
       messages: { role: string; content: string }[],
       onDelta: (delta: string) => void,

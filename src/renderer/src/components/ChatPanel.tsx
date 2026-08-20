@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Button, Modal, Form, Select, Input, message, Empty, Popconfirm, Space } from 'antd'
 import { PlusOutlined, SendOutlined, DeleteOutlined } from '@ant-design/icons'
 import { ChatSession, ChatMessage } from '../types'
+import ReactMarkdown from 'react-markdown'
+import remarkBreaks from 'remark-breaks'
 
 const ROLES = [
   { value: 'interviewer', label: '面试官（AI岗）' },
@@ -46,6 +48,9 @@ const CONTEXT_LABEL: Record<string, string> = {
   jds: 'JD'
 }
 
+// 对话摘要压缩：历史超过该条数后，把较早消息压缩成摘要，仅保留最近这些条原文
+const RECENT_WINDOW = 20
+
 function ChatPanel(): JSX.Element {
   const [sessions, setSessions] = useState<ChatSession[]>([])
   const [currentId, setCurrentId] = useState<number | null>(null)
@@ -53,7 +58,7 @@ function ChatPanel(): JSX.Element {
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
   const [newOpen, setNewOpen] = useState(false)
-  const [ctxItems, setCtxItems] = useState<{ id: number; label: string }[]>([])
+  const [ctxItems, setCtxItems] = useState<{ value: number; label: string }[]>([])
   const [form] = Form.useForm()
   const bottomRef = useRef<HTMLDivElement>(null)
 
@@ -86,7 +91,7 @@ function ChatPanel(): JSX.Element {
     const rows = await window.api.db.list(type)
     setCtxItems(
       (rows as { id: number; name?: string; title?: string; company?: string }[]).map((r) => ({
-        id: r.id,
+        value: r.id,
         label: r.name ?? r.title ?? r.company ?? `#${r.id}`
       }))
     )
@@ -149,11 +154,49 @@ function ChatPanel(): JSX.Element {
     ]
     setMessages(nextMessages)
     setSending(true)
+    // 首次发消息时，自动生成简洁标题（失败不影响对话）
+    if (currentSession.title?.startsWith('新对话')) {
+      window.api.ai
+        .generateTitle(text)
+        .then(async (title) => {
+          await window.api.db.update('chat_sessions', currentSession.id, { title })
+          setSessions((prev) => prev.map((s) => (s.id === currentSession.id ? { ...s, title } : s)))
+        })
+        .catch(() => {
+          /* 标题生成失败静默忽略 */
+        })
+    }
     try {
       const systemPrompt = await buildSystemPrompt(currentSession)
+
+      // 摘要压缩：历史过长时，把较早消息压缩成摘要，仅保留最近若干条原文
+      let summary = currentSession.summary ?? ''
+      let apiHistory = nextMessages
+      if (nextMessages.length > RECENT_WINDOW) {
+        const upto = currentSession.summary_upto ?? 0
+        const olderCount = nextMessages.length - RECENT_WINDOW
+        if (olderCount > upto) {
+          const newOlder = nextMessages
+            .slice(upto, olderCount)
+            .map((m) => ({ role: m.role, content: m.content }))
+          summary = await window.api.ai.summarizeConversation(summary, newOlder)
+          await window.api.db.update('chat_sessions', currentSession.id, {
+            summary,
+            summary_upto: olderCount
+          })
+          setSessions((prev) =>
+            prev.map((s) => (s.id === currentSession.id ? { ...s, summary, summary_upto: olderCount } : s))
+          )
+        }
+        apiHistory = nextMessages.slice(olderCount)
+      }
+
       const chatMessages = [
-        { role: 'system', content: systemPrompt },
-        ...nextMessages.map((m) => ({ role: m.role, content: m.content }))
+        {
+          role: 'system',
+          content: summary ? `${systemPrompt}\n\n【历史对话摘要】\n${summary}` : systemPrompt
+        },
+        ...apiHistory.map((m) => ({ role: m.role, content: m.content }))
       ]
       // 先持久化 user 消息
       await window.api.db.insert('chat_messages', { session_id: currentSession.id, role: 'user', content: text })
@@ -234,11 +277,34 @@ function ChatPanel(): JSX.Element {
                   borderRadius: 12,
                   background: m.role === 'user' ? '#1677ff' : '#f0f0f0',
                   color: m.role === 'user' ? '#fff' : '#333',
-                  whiteSpace: 'pre-wrap',
                   wordBreak: 'break-word'
                 }}
               >
-                {m.content}
+                {m.role === 'assistant' ? (
+                  <ReactMarkdown
+                    remarkPlugins={[remarkBreaks]}
+                    components={{
+                      pre: ({ children }) => (
+                        <pre
+                          style={{
+                            background: '#fff',
+                            border: '1px solid #eee',
+                            padding: '8px 10px',
+                            borderRadius: 6,
+                            overflow: 'auto',
+                            margin: '8px 0'
+                          }}
+                        >
+                          {children}
+                        </pre>
+                      )
+                    }}
+                  >
+                    {m.content}
+                  </ReactMarkdown>
+                ) : (
+                  <div style={{ whiteSpace: 'pre-wrap' }}>{m.content}</div>
+                )}
               </div>
             </div>
           ))

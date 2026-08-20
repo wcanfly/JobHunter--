@@ -21,7 +21,7 @@ export async function chat(messages: ChatMessage[], opts: ChatOptions = {}): Pro
   const body: Record<string, unknown> = {
     model: config.deepseekModel,
     messages,
-    temperature: opts.temperature ?? 0.7,
+    temperature: opts.temperature ?? config.temperature,
     stream: false
   }
   if (opts.json) {
@@ -70,7 +70,7 @@ export async function streamChat(
     body: JSON.stringify({
       model: config.deepseekModel,
       messages,
-      temperature: 0.7,
+      temperature: config.temperature,
       stream: true
     })
   })

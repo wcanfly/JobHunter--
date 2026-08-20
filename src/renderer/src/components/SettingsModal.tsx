@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Modal, Form, Input, Select, message } from 'antd'
+import { Modal, Form, Input, Select, message, Slider } from 'antd'
 
 interface Props {
   open: boolean
@@ -42,6 +42,13 @@ function SettingsModal({ open, onClose }: Props): JSX.Element {
         </Form.Item>
         <Form.Item name="deepseekBaseUrl" label="API 地址">
           <Input placeholder="https://api.deepseek.com" />
+        </Form.Item>
+        <Form.Item
+          name="temperature"
+          label="Temperature（随机性 / 创造性）"
+          extra="控制回答的随机性：越低越稳定、保守、确定；越高越有创造性、多样，但也更容易跑题或胡说。日常聊天建议 0.7，需要严谨（如技术答案）时调低到 0.3 以下。"
+        >
+          <Slider min={0} max={2} step={0.1} marks={{ 0: '0 严谨', 0.7: '0.7 平衡', 2: '2 发散' }} />
         </Form.Item>
         <Form.Item
           name="searchApiKey"

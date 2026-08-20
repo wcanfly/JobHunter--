@@ -38,6 +38,20 @@ function extractJson<T>(text: string): T {
   }
 }
 
+// 去除 AI 输出中残留的 markdown 符号（* / ** / - 列表 / 编号），让列表项干净
+function cleanMarkdown(s: string): string {
+  if (!s) return s
+  return s
+    .replace(/^\s*(?:[-*•·+]\s*|\d+[.、)）]\s*)+/, '')
+    .replace(/\*\*/g, '')
+    .replace(/\*/g, '')
+    .replace(/^#+\s*/, '')
+    .trim()
+}
+function cleanList(list: string[] | undefined): string[] {
+  return (list ?? []).map(cleanMarkdown)
+}
+
 const MATCH_SYSTEM = `你是资深 AI 应用 / AI 全栈开发岗位的招聘专家，擅长评估候选人与岗位 JD 的匹配度。
 请严格按以下 JSON 结构输出（不要输出任何 JSON 以外的文字）：
 {
@@ -66,7 +80,14 @@ export async function matchJD(jdText: string, resumeText: string): Promise<Match
     }
   ]
   const raw = await chat(messages, { temperature: 0.3, json: true })
-  return extractJson<MatchResult>(raw)
+  const r = extractJson<MatchResult>(raw)
+  return {
+    ...r,
+    summary: cleanMarkdown(r.summary),
+    matched_skills: cleanList(r.matched_skills),
+    missing_skills: cleanList(r.missing_skills),
+    suggestions: cleanList(r.suggestions)
+  }
 }
 
 const INTERVIEW_SYSTEM = `你是 AI 应用 / AI 全栈开发方向的面试辅导专家。
@@ -94,7 +115,18 @@ export async function analyzeInterview(content: string, resumeText: string): Pro
     }
   ]
   const raw = await chat(messages, { temperature: 0.5, json: true })
-  return extractJson<InterviewAnalysis>(raw)
+  const r = extractJson<InterviewAnalysis>(raw)
+  return {
+    ...r,
+    summary: cleanMarkdown(r.summary),
+    questions: r.questions.map((q) => ({
+      ...q,
+      category: cleanMarkdown(q.category),
+      question: cleanMarkdown(q.question),
+      reference_answer: cleanMarkdown(q.reference_answer)
+    })),
+    resume_suggestions: cleanList(r.resume_suggestions)
+  }
 }
 
 export interface InterviewRecordAnalysis {
@@ -130,7 +162,55 @@ export async function analyzeRecord(input: {
     }
   ]
   const raw = await chat(messages, { temperature: 0.5, json: true })
-  return extractJson<InterviewRecordAnalysis>(raw)
+  const r = extractJson<InterviewRecordAnalysis>(raw)
+  return {
+    ...r,
+    summary: cleanMarkdown(r.summary),
+    strengths: cleanList(r.strengths),
+    weaknesses: cleanList(r.weaknesses),
+    suggestions: cleanList(r.suggestions)
+  }
+}
+
+const SUMMARY_SYSTEM = `你是对话记录压缩助手。请把给定的对话历史压缩成一份简洁摘要，保留以下关键信息，丢弃寒暄与冗余：
+1. 用户的核心信息：背景、求职方向、技能、偏好、目标
+2. 已讨论的重要结论与决策
+3. 用户明确提出的需求或未完成的待办
+4. 用户表达过的偏好与约束
+请直接输出简洁的中文摘要（3-8 条要点），不要输出 JSON、不要输出任何解释。`
+
+export async function summarizeConversation(
+  existingSummary: string,
+  messages: { role: string; content: string }[]
+): Promise<string> {
+  const text = messages
+    .map((m) => `${m.role === 'user' ? '用户' : m.role === 'assistant' ? '助手' : m.role}：${m.content}`)
+    .join('\n')
+  const userContent = existingSummary
+    ? `【已有摘要】\n${existingSummary}\n\n【新增对话，请合并进摘要并保持简洁】\n${text}`
+    : `【对话内容】\n${text}`
+  const raw = await chat(
+    [
+      { role: 'system' as const, content: SUMMARY_SYSTEM },
+      { role: 'user' as const, content: userContent }
+    ],
+    { temperature: 0.3 }
+  )
+  return raw.trim()
+}
+
+const TITLE_SYSTEM = `你是对话标题生成器。根据用户的第一条消息，生成一个简洁的对话标题（8-16 个字），直接输出标题文本，不要引号、不要解释、不要 markdown。`
+
+export async function generateTitle(firstMessage: string): Promise<string> {
+  const raw = await chat(
+    [
+      { role: 'system' as const, content: TITLE_SYSTEM },
+      { role: 'user' as const, content: `请为这条对话起个标题：\n${firstMessage}` }
+    ],
+    { temperature: 0.3 }
+  )
+  const title = cleanMarkdown(raw).slice(0, 20).trim()
+  return title || '新对话'
 }
 
 export interface OptimizeResult {
@@ -184,7 +264,17 @@ export async function generatePlan(gapText: string): Promise<LearningPlan> {
     { role: 'user' as const, content: `我需要补强的技能差距如下：\n${gapText}` }
   ]
   const raw = await chat(messages, { temperature: 0.5, json: true })
-  return extractJson<LearningPlan>(raw)
+  const r = extractJson<LearningPlan>(raw)
+  return {
+    ...r,
+    title: cleanMarkdown(r.title),
+    items: r.items.map((it) => ({
+      ...it,
+      topic: cleanMarkdown(it.topic),
+      detail: cleanMarkdown(it.detail),
+      resources: cleanMarkdown(it.resources)
+    }))
+  }
 }
 
 export interface OfferRatingResult {
@@ -230,7 +320,8 @@ export async function rateOffer(input: {
     }
   ]
   const raw = await chat(messages, { temperature: 0.4, json: true })
-  return extractJson<OfferRatingResult>(raw)
+  const r = extractJson<OfferRatingResult>(raw)
+  return { ...r, reason: cleanMarkdown(r.reason), pros: cleanList(r.pros), cons: cleanList(r.cons) }
 }
 
 export interface ResumeRatingResult {
@@ -266,5 +357,12 @@ export async function rateResume(resumeText: string): Promise<ResumeRatingResult
     { role: 'user' as const, content: `请给这份简历打分并给出意见。\n\n【简历内容】\n${resumeText}` }
   ]
   const raw = await chat(messages, { temperature: 0.4, json: true })
-  return extractJson<ResumeRatingResult>(raw)
+  const r = extractJson<ResumeRatingResult>(raw)
+  return {
+    ...r,
+    summary: cleanMarkdown(r.summary),
+    strengths: cleanList(r.strengths),
+    weaknesses: cleanList(r.weaknesses),
+    suggestions: cleanList(r.suggestions)
+  }
 }
