@@ -57,7 +57,7 @@ export function registerIpcHandlers(): void {
     keys.forEach(assertColumn)
     const cols = keys.join(', ')
     const placeholders = keys.map(() => '?').join(', ')
-    run(`INSERT INTO ${table} (${cols}) VALUES (${placeholders})`, keys.map((k) => data[k]))
+    run(`INSERT INTO ${table} (${cols}) VALUES (${placeholders})`, keys.map((k) => data[k] ?? null))
     return lastInsertId()
   })
 
@@ -66,7 +66,7 @@ export function registerIpcHandlers(): void {
     const keys = Object.keys(data)
     keys.forEach(assertColumn)
     const setClause = keys.map((k) => `${k} = ?`).join(', ')
-    run(`UPDATE ${table} SET ${setClause} WHERE id = ?`, [...keys.map((k) => data[k]), id])
+    run(`UPDATE ${table} SET ${setClause} WHERE id = ?`, [...keys.map((k) => data[k] ?? null), id])
   })
 
   ipcMain.handle('db:remove', (_e, table: string, id: number) => {

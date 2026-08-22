@@ -58,26 +58,31 @@ function Applications(): JSX.Element {
   }
 
   const onSave = async (): Promise<void> => {
-    const values = await form.validateFields()
-    // 显式白名单，避免 id/created_at/salary 等未注册字段混入 update 的 SET
+    const values = await form.validateFields().catch(() => null)
+    if (!values) return // 校验失败，antd 已在字段下方显示提示
+    // 显式白名单 + 空值兜底，避免 undefined 传入数据库
     const payload = {
-      company: values.company,
-      title: values.title,
-      status: values.status,
-      source: values.source,
-      notes: values.notes,
-      base: values.base,
+      company: values.company ?? '',
+      title: values.title ?? '',
+      status: values.status ?? '待投递',
+      source: values.source ?? '',
+      notes: values.notes ?? '',
+      base: values.base ?? '',
       applied_at: values.applied_at ? values.applied_at.format('YYYY-MM-DD') : ''
     }
-    if (editing) {
-      await window.api.db.update('applications', editing.id, payload)
-      message.success('已更新')
-    } else {
-      await window.api.db.insert('applications', payload)
-      message.success('已创建')
+    try {
+      if (editing) {
+        await window.api.db.update('applications', editing.id, payload)
+        message.success('已更新')
+      } else {
+        await window.api.db.insert('applications', payload)
+        message.success('已创建')
+      }
+      setModalOpen(false)
+      load()
+    } catch (e) {
+      message.error(`保存失败：${(e as Error).message}`)
     }
-    setModalOpen(false)
-    load()
   }
 
   const onRemove = async (id: number): Promise<void> => {
@@ -176,7 +181,7 @@ function Applications(): JSX.Element {
             <Form.Item name="company" label="公司" rules={[{ required: true, message: '请输入公司名' }]}>
               <Input placeholder="如：字节跳动" style={{ width: 200 }} />
             </Form.Item>
-            <Form.Item name="title" label="岗位">
+            <Form.Item name="title" label="岗位" rules={[{ required: true, message: '请输入岗位名' }]}>
               <Input placeholder="如：AI应用开发工程师" style={{ width: 240 }} />
             </Form.Item>
           </Space>
@@ -187,7 +192,11 @@ function Applications(): JSX.Element {
                 style={{ width: 160 }}
               />
             </Form.Item>
-            <Form.Item name="applied_at" label="投递日期">
+            <Form.Item
+              name="applied_at"
+              label="投递日期"
+              rules={[{ required: true, message: '请选择投递日期' }]}
+            >
               <DatePicker style={{ width: 160 }} />
             </Form.Item>
           </Space>
