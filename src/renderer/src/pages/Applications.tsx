@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Table, Button, Modal, Form, Input, Select, Space, message, Tag, DatePicker, Popconfirm } from 'antd'
+import { Table, Button, Modal, Form, Input, Select, Space, message, Tag, DatePicker, Popconfirm, Switch } from 'antd'
 import { PlusOutlined, StarFilled, StarOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import type { ColumnsType } from 'antd/es/table'
@@ -29,6 +29,7 @@ function Applications(): JSX.Element {
   const [loading, setLoading] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<Application | null>(null)
+  const [onlyImportant, setOnlyImportant] = useState(false)
   const [form] = Form.useForm()
 
   const load = async (): Promise<void> => {
@@ -158,16 +159,24 @@ function Applications(): JSX.Element {
     }
   ]
 
+  const dataSource = onlyImportant ? list.filter((a) => !!a.important) : list
+
   return (
     <div>
       <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span style={{ fontSize: 16, fontWeight: 600 }}>投递看板</span>
-        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-          新增投递
-        </Button>
+        <Space size={12}>
+          <Space size={6}>
+            <Switch checked={onlyImportant} onChange={setOnlyImportant} size="small" />
+            <span style={{ color: '#666' }}>只看重点</span>
+          </Space>
+          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+            新增投递
+          </Button>
+        </Space>
       </div>
 
-      <Table rowKey="id" loading={loading} dataSource={list} columns={columns} pagination={false} size="middle" />
+      <Table rowKey="id" loading={loading} dataSource={dataSource} columns={columns} pagination={false} size="middle" />
 
       <Modal
         title={editing ? '编辑投递' : '新增投递'}
