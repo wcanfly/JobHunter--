@@ -30,6 +30,7 @@ function Applications(): JSX.Element {
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<Application | null>(null)
   const [onlyImportant, setOnlyImportant] = useState(false)
+  const [baseFilter, setBaseFilter] = useState<string[]>([])
   const [form] = Form.useForm()
 
   const load = async (): Promise<void> => {
@@ -101,7 +102,7 @@ function Applications(): JSX.Element {
     {
       title: '公司',
       dataIndex: 'company',
-      width: 200,
+      width: 180,
       render: (c: string, r: Application) => (
         <Space size={2}>
           <Button
@@ -125,23 +126,28 @@ function Applications(): JSX.Element {
       title: '岗位',
       dataIndex: 'title',
       render: (t: string, r: Application) => (
-        <div>
-          <div style={{ color: r.status === '终止流程' ? '#999' : '#333' }}>{t || '（未填岗位）'}</div>
-          {r.base && <div style={{ color: '#999', fontSize: 12 }}>📍 {r.base}</div>}
-        </div>
+        <span style={{ color: r.status === '终止流程' ? '#999' : '#333' }}>{t || '（未填岗位）'}</span>
+      )
+    },
+    {
+      title: 'Base 地',
+      dataIndex: 'base',
+      width: 120,
+      render: (b: string, r: Application) => (
+        <span style={{ color: r.status === '终止流程' ? '#bbb' : '#666' }}>{b || '-'}</span>
       )
     },
     {
       title: '投递状态',
       dataIndex: 'status',
-      width: 130,
+      width: 120,
       sorter: (a, b) => statusIndex(a.status) - statusIndex(b.status),
       render: (s: string) => <Tag color={STATUS_COLOR[s]}>{s}</Tag>
     },
     {
       title: '投递日期',
       dataIndex: 'applied_at',
-      width: 150,
+      width: 140,
       sorter: (a, b) => dateSortKey(a).localeCompare(dateSortKey(b)),
       render: (d: string) => d || '-'
     },
@@ -159,13 +165,44 @@ function Applications(): JSX.Element {
     }
   ]
 
-  const dataSource = onlyImportant ? list.filter((a) => !!a.important) : list
+  // Base 地筛选项（去重、去空）
+  const baseOptions = Array.from(new Set(list.map((a) => a.base).filter(Boolean))).map((b) => ({
+    value: b,
+    label: b
+  }))
+
+  // 组合筛选：只看重点 + Base 地
+  const dataSource = list.filter((a) => {
+    if (onlyImportant && !a.important) return false
+    if (baseFilter.length > 0 && !baseFilter.includes(a.base)) return false
+    return true
+  })
 
   return (
     <div>
-      <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div
+        style={{
+          marginBottom: 16,
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 8
+        }}
+      >
         <span style={{ fontSize: 16, fontWeight: 600 }}>投递看板</span>
-        <Space size={12}>
+        <Space size={12} wrap>
+          <Select
+            mode="multiple"
+            allowClear
+            showSearch
+            optionFilterProp="label"
+            placeholder="Base 地筛选"
+            style={{ minWidth: 180 }}
+            options={baseOptions}
+            value={baseFilter}
+            onChange={setBaseFilter}
+          />
           <Space size={6}>
             <Switch checked={onlyImportant} onChange={setOnlyImportant} size="small" />
             <span style={{ color: '#666' }}>只看重点</span>
@@ -176,7 +213,18 @@ function Applications(): JSX.Element {
         </Space>
       </div>
 
-      <Table rowKey="id" loading={loading} dataSource={dataSource} columns={columns} pagination={false} size="middle" />
+      <Table
+        rowKey="id"
+        loading={loading}
+        dataSource={dataSource}
+        columns={columns}
+        size="small"
+        pagination={{
+          pageSize: 30,
+          showSizeChanger: false,
+          showTotal: (t) => `共 ${t} 条`
+        }}
+      />
 
       <Modal
         title={editing ? '编辑投递' : '新增投递'}
