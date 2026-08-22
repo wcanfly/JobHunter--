@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Button, Modal, Form, Input, Select, Space, message, Tag, Empty, Spin, DatePicker } from 'antd'
+import { Table, Button, Modal, Form, Input, Select, Space, message, Tag, DatePicker, Popconfirm } from 'antd'
 import { PlusOutlined, StarFilled, StarOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
+import type { ColumnsType } from 'antd/es/table'
 import { Application, APPLICATION_STATUS } from '../types'
 
 const STATUS_COLOR: Record<string, string> = {
@@ -15,6 +16,13 @@ const STATUS_COLOR: Record<string, string> = {
   Offer: 'green',
   终止流程: 'red'
 }
+
+// 状态按「投递 → 录取」的推进顺序排序
+const statusIndex = (s: string): number => APPLICATION_STATUS.indexOf(s)
+
+// 空/非法日期统一排最后
+const dateSortKey = (a: Application): string =>
+  a.applied_at && /^\d{4}-\d{2}-\d{2}$/.test(a.applied_at) ? a.applied_at : '9999-12-31'
 
 function Applications(): JSX.Element {
   const [list, setList] = useState<Application[]>([])
@@ -36,10 +44,10 @@ function Applications(): JSX.Element {
     load()
   }, [])
 
-  const openCreate = (status?: string): void => {
+  const openCreate = (): void => {
     setEditing(null)
     form.resetFields()
-    form.setFieldsValue({ status: status ?? '待投递' })
+    form.setFieldsValue({ status: '待投递' })
     setModalOpen(true)
   }
 
@@ -72,120 +80,89 @@ function Applications(): JSX.Element {
     load()
   }
 
+  const onRemove = async (id: number): Promise<void> => {
+    await window.api.db.remove('applications', id)
+    message.success('已删除')
+    load()
+  }
+
   const toggleImportant = async (a: Application): Promise<void> => {
     await window.api.db.update('applications', a.id, { important: a.important ? 0 : 1 })
     load()
   }
 
-  // 列内按投递日期升序；空/非法日期统一排最后
-  const sortKey = (a: Application): string => {
-    const d = a.applied_at ?? ''
-    return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : '9999-12-31'
-  }
-
-  const byStatus = (status: string): Application[] =>
-    list
-      .filter((a) => a.status === status)
-      .slice()
-      .sort((x, y) => sortKey(x).localeCompare(sortKey(y)))
+  const columns: ColumnsType<Application> = [
+    {
+      title: '公司',
+      dataIndex: 'company',
+      width: 200,
+      render: (c: string, r: Application) => (
+        <Space size={2}>
+          <Button
+            type="text"
+            size="small"
+            style={{ padding: 0 }}
+            icon={
+              r.important ? (
+                <StarFilled style={{ color: '#faad14' }} />
+              ) : (
+                <StarOutlined style={{ color: '#ccc' }} />
+              )
+            }
+            onClick={() => toggleImportant(r)}
+          />
+          <span style={{ fontWeight: 600, color: r.status === '终止流程' ? '#999' : undefined }}>{c}</span>
+        </Space>
+      )
+    },
+    {
+      title: '岗位',
+      dataIndex: 'title',
+      render: (t: string, r: Application) => (
+        <div>
+          <div style={{ color: r.status === '终止流程' ? '#999' : '#333' }}>{t || '（未填岗位）'}</div>
+          {r.base && <div style={{ color: '#999', fontSize: 12 }}>📍 {r.base}</div>}
+        </div>
+      )
+    },
+    {
+      title: '投递状态',
+      dataIndex: 'status',
+      width: 130,
+      sorter: (a, b) => statusIndex(a.status) - statusIndex(b.status),
+      render: (s: string) => <Tag color={STATUS_COLOR[s]}>{s}</Tag>
+    },
+    {
+      title: '投递日期',
+      dataIndex: 'applied_at',
+      width: 150,
+      sorter: (a, b) => dateSortKey(a).localeCompare(dateSortKey(b)),
+      render: (d: string) => d || '-'
+    },
+    {
+      title: '操作',
+      width: 120,
+      render: (_: unknown, r: Application) => (
+        <Space size={12}>
+          <a onClick={() => openEdit(r)}>编辑</a>
+          <Popconfirm title="确认删除这条投递？" onConfirm={() => onRemove(r.id)}>
+            <a style={{ color: '#ff4d4f' }}>删除</a>
+          </Popconfirm>
+        </Space>
+      )
+    }
+  ]
 
   return (
     <div>
-      <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
+      <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span style={{ fontSize: 16, fontWeight: 600 }}>投递看板</span>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => openCreate()}>
+        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
           新增投递
         </Button>
       </div>
 
-      <Spin spinning={loading}>
-        <div style={{ display: 'flex', gap: 12, overflowX: 'auto', paddingBottom: 12 }}>
-          {APPLICATION_STATUS.map((status) => {
-            const items = byStatus(status)
-            return (
-              <div
-                key={status}
-                style={{
-                  minWidth: 220,
-                  background: '#f5f5f5',
-                  borderRadius: 8,
-                  padding: 8
-                }}
-              >
-                <div
-                  style={{
-                    padding: '4px 8px',
-                    fontWeight: 600,
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center'
-                  }}
-                >
-                  <Tag color={STATUS_COLOR[status]}>{status}</Tag>
-                  <span style={{ color: '#999' }}>{items.length}</span>
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  {items.map((a) => {
-                    const terminated = a.status === '终止流程'
-                    const gray = terminated ? '#bbb' : '#999'
-                    return (
-                      <div
-                        key={a.id}
-                        onClick={() => openEdit(a)}
-                        style={{
-                          background: terminated ? '#fafafa' : a.important ? '#fffbe6' : '#fff',
-                          borderRadius: 6,
-                          padding: '10px 12px',
-                          cursor: 'pointer',
-                          boxShadow: '0 1px 2px rgba(0,0,0,0.06)',
-                          borderLeft: a.important ? '3px solid #faad14' : '3px solid transparent',
-                          position: 'relative'
-                        }}
-                      >
-                        <Button
-                          type="text"
-                          size="small"
-                          style={{ position: 'absolute', top: 4, right: 4, padding: 0, lineHeight: 1 }}
-                          icon={
-                            a.important ? (
-                              <StarFilled style={{ color: '#faad14' }} />
-                            ) : (
-                              <StarOutlined style={{ color: '#ccc' }} />
-                            )
-                          }
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            toggleImportant(a)
-                          }}
-                        />
-                        <div
-                          style={{ fontWeight: 600, color: terminated ? '#999' : undefined, paddingRight: 22 }}
-                        >
-                          {a.company}
-                        </div>
-                        <div style={{ color: terminated ? '#bbb' : '#666', fontSize: 13 }}>
-                          {a.title || '（未填岗位）'}
-                        </div>
-                        {a.applied_at && (
-                          <div style={{ color: gray, fontSize: 12, marginTop: 4 }}>📅 {a.applied_at}</div>
-                        )}
-                        {a.base && (
-                          <div style={{ color: gray, fontSize: 12, marginTop: 4 }}>📍 {a.base}</div>
-                        )}
-                      </div>
-                    )
-                  })}
-                  {items.length === 0 && (
-                    <div style={{ padding: '12px 0' }}>
-                      <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={null} />
-                    </div>
-                  )}
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      </Spin>
+      <Table rowKey="id" loading={loading} dataSource={list} columns={columns} pagination={false} size="middle" />
 
       <Modal
         title={editing ? '编辑投递' : '新增投递'}

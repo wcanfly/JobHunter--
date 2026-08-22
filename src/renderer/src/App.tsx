@@ -13,7 +13,15 @@ import OfferRating from './pages/OfferRating'
 
 function App(): JSX.Element {
   return (
-    <ConfigProvider locale={zhCN}>
+    <ConfigProvider
+      locale={zhCN}
+      theme={{
+        token: {
+          colorPrimary: '#2f54eb',
+          borderRadius: 8
+        }
+      }}
+    >
       <HashRouter>
         <Routes>
           <Route element={<MainLayout />}>
