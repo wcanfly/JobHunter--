@@ -1,6 +1,6 @@
 {
   "name": "job-hunter",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "秋招求职助手 - AI 驱动的求职中枢",
   "main": "./out/main/index.js",
   "author": "wyc",
@@ -50,6 +50,7 @@
     "react-router-dom": "^6.26.0",
     "remark-breaks": "^4.0.0",
     "sql.js": "^1.11.0",
+    "ws": "^8.21.3",
     "zustand": "^4.5.4"
   },
   "devDependencies": {
@@ -58,6 +59,7 @@
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "@types/sql.js": "^1.4.9",
+    "@types/ws": "^8.18.1",
     "@vitejs/plugin-react": "^4.3.1",
     "electron": "^31.3.0",
     "electron-builder": "^26.15.3",

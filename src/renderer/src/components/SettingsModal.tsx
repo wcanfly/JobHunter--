@@ -32,6 +32,13 @@ function SettingsModal({ open, onClose }: Props): JSX.Element {
         >
           <Input.Password placeholder="sk-..." />
         </Form.Item>
+        <Form.Item
+          name="dashscopeApiKey"
+          label="阿里云 DashScope API Key（语音面试用）"
+          extra="去 bailian.console.aliyun.com 免费获取，用于语音识别（ASR）和语音合成（TTS）"
+        >
+          <Input.Password placeholder="sk-..." />
+        </Form.Item>
         <Form.Item name="deepseekModel" label="模型">
           <Select
             options={[

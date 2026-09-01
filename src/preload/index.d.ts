@@ -133,6 +133,38 @@ export interface AiApi {
 
 export interface FileApi {
   import: () => Promise<FileImportResult | null>
+  saveMarkdown: (input: { defaultName: string; content: string }) => Promise<string | null>
+}
+
+export interface InterviewApi {
+  types: () => Promise<{ id: string; name: string; persona: string; unlimitedProbe: boolean }[]>
+  tones: () => Promise<{ id: string; name: string; persona: string }[]>
+  directions: () => Promise<string[]>
+  systemPrompt: (input: {
+    type: { name: string; persona: string }
+    tone: { name: string; persona: string }
+    direction: string
+    jd: string
+    resume: string
+    outlineText: string
+  }) => Promise<string>
+  outline: (input: {
+    direction: string
+    jd: string
+    resume: string
+    styleHint: string
+  }) => Promise<{ question: string; probe_points: string[] }[]>
+  judgeProbe: (question: string, answer: string) => Promise<{ action: string; text: string }>
+  report: (input: { direction: string; jd: string; resume: string; transcript: string }) => Promise<Record<string, unknown>>
+}
+
+export interface SpeechApi {
+  asrStart: () => Promise<string>
+  asrSendAudio: (id: string, pcm: ArrayBuffer) => void
+  asrStop: (id: string) => void
+  asrOnResult: (cb: (p: { id: string; text: string; isFinal: boolean }) => void) => () => void
+  asrOnError: (cb: (p: { id: string; message: string }) => void) => () => void
+  tts: (text: string, voice?: string) => Promise<string>
 }
 
 export interface Api {
@@ -140,6 +172,8 @@ export interface Api {
   config: ConfigApi
   ai: AiApi
   file: FileApi
+  interview: InterviewApi
+  speech: SpeechApi
 }
 
 declare global {

@@ -86,6 +86,17 @@ export async function initDatabase(): Promise<void> {
   } catch {
     /* 字段已存在 */
   }
+  // 迁移：截止提醒补加 公司/环节 字段（幂等；早期版本 reminders 仅有 title 列）
+  try {
+    db.run("ALTER TABLE reminders ADD COLUMN company TEXT DEFAULT ''")
+  } catch {
+    /* 字段已存在 */
+  }
+  try {
+    db.run("ALTER TABLE reminders ADD COLUMN stage TEXT DEFAULT ''")
+  } catch {
+    /* 字段已存在 */
+  }
   persist()
 }
 

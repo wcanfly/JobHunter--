@@ -15,6 +15,14 @@ import {
 import { chat, streamChat, ChatMessage } from '../services/deepseek'
 import { searchCompany } from '../services/search'
 import { parseFileContent, FILE_FILTERS } from '../services/parseFile'
+import { AsrSession, synthesizeTts } from '../services/speech'
+import {
+  generateInterviewOutline,
+  judgeProbe,
+  generateInterviewReport,
+  buildInterviewerSystemPrompt
+} from '../services/ai'
+import { INTERVIEWER_TYPES, INTERVIEWER_TONES, JOB_DIRECTIONS } from '../services/interviewerStyles'
 
 // 白名单表名 + 列名校验，防止 SQL 注入（虽然是本地私人应用，仍按严谨标准做）
 const TABLES = new Set([
@@ -28,7 +36,9 @@ const TABLES = new Set([
   'learning_plans',
   'offer_ratings',
   'chat_sessions',
-  'chat_messages'
+  'chat_messages',
+  'reminders',
+  'mock_interviews'
 ])
 
 function assertTable(table: string): void {
@@ -154,4 +164,92 @@ export function registerIpcHandlers(): void {
 
   // 对话标题生成
   ipcMain.handle('ai:generateTitle', (_e, firstMessage: string) => generateTitle(firstMessage))
+
+  // ==================== AI 模拟面试：语音 + 面试逻辑 ====================
+
+  // 面试官类型 / 语气 / 岗位方向列表
+  ipcMain.handle('interview:types', () => INTERVIEWER_TYPES)
+  ipcMain.handle('interview:tones', () => INTERVIEWER_TONES)
+  ipcMain.handle('interview:directions', () => JOB_DIRECTIONS)
+
+  // 面试官 system prompt 构建
+  ipcMain.handle(
+    'ai:interviewSystemPrompt',
+    (
+      _e,
+      input: {
+        type: { name: string; persona: string }
+        tone: { name: string; persona: string }
+        direction: string
+        jd: string
+        resume: string
+        outlineText: string
+      }
+    ) => buildInterviewerSystemPrompt(input.type, input.tone, input.direction, input.jd, input.resume, input.outlineText)
+  )
+
+  // 面试大纲生成
+  ipcMain.handle(
+    'ai:interviewOutline',
+    (_e, input: { direction: string; jd: string; resume: string; styleHint: string }) =>
+      generateInterviewOutline(input.direction, input.jd, input.resume, input.styleHint)
+  )
+
+  // 追问判断
+  ipcMain.handle('ai:judgeProbe', (_e, question: string, answer: string) => judgeProbe(question, answer))
+
+  // 面试报告生成
+  ipcMain.handle(
+    'ai:interviewReport',
+    (_e, input: { direction: string; jd: string; resume: string; transcript: string }) =>
+      generateInterviewReport(input.direction, input.jd, input.resume, input.transcript)
+  )
+
+  // 实时语音识别会话管理
+  const asrSessions = new Map<string, { session: AsrSession; sender: Electron.WebContents }>()
+
+  ipcMain.handle('speech:asrStart', async (event) => {
+    const session = new AsrSession()
+    session.onResult = (text, isFinal) => {
+      if (!event.sender.isDestroyed()) {
+        event.sender.send('speech:asrResult', { id: session.id, text, isFinal })
+      }
+    }
+    session.onError = (msg) => {
+      if (!event.sender.isDestroyed()) {
+        event.sender.send('speech:asrError', { id: session.id, message: msg })
+      }
+    }
+    await session.start()
+    asrSessions.set(session.id, { session, sender: event.sender })
+    return session.id
+  })
+
+  ipcMain.on('speech:asrSendAudio', (_event, opts: { id: string; pcm: ArrayBuffer }) => {
+    const entry = asrSessions.get(opts.id)
+    if (entry) entry.session.sendAudio(Buffer.from(opts.pcm))
+  })
+
+  ipcMain.on('speech:asrStop', (_event, id: string) => {
+    const entry = asrSessions.get(id)
+    if (entry) {
+      entry.session.stop()
+      asrSessions.delete(id)
+    }
+  })
+
+  ipcMain.handle('speech:tts', (_event, text: string, voice?: string) => synthesizeTts(text, voice))
+
+  // 保存 Markdown 报告（改名保存到本地文件）
+  ipcMain.handle('file:saveMarkdown', async (_event, input: { defaultName: string; content: string }) => {
+    const result = await dialog.showSaveDialog({
+      title: '保存面试报告',
+      defaultPath: input.defaultName || '面试报告.md',
+      filters: [{ name: 'Markdown', extensions: ['md'] }]
+    })
+    if (result.canceled || !result.filePath) return null
+    const { writeFileSync } = await import('fs')
+    writeFileSync(result.filePath, input.content, 'utf-8')
+    return result.filePath
+  })
 }

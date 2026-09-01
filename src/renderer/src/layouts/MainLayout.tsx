@@ -10,7 +10,8 @@ import {
   ReadOutlined,
   SettingOutlined,
   MessageOutlined,
-  StarOutlined
+  StarOutlined,
+  RobotOutlined
 } from '@ant-design/icons'
 import { Outlet, useNavigate, useLocation } from 'react-router-dom'
 import SettingsModal from '../components/SettingsModal'
@@ -25,6 +26,7 @@ const menuItems = [
   { key: '/match', icon: <AimOutlined />, label: 'JD匹配' },
   { key: '/interviews', icon: <BookOutlined />, label: '面经库' },
   { key: '/records', icon: <AudioOutlined />, label: '面试记录' },
+  { key: '/mock-interview', icon: <RobotOutlined />, label: 'AI模拟面试' },
   { key: '/learning', icon: <ReadOutlined />, label: '学习规划' },
   { key: '/offer', icon: <StarOutlined />, label: 'Offer评分' }
 ]

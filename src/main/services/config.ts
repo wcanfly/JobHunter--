@@ -6,6 +6,7 @@ interface AppConfig {
   deepseekApiKey: string
   deepseekBaseUrl: string
   deepseekModel: string
+  dashscopeApiKey: string
   searchApiKey: string
   temperature: number
 }
@@ -14,6 +15,7 @@ const DEFAULT_CONFIG: AppConfig = {
   deepseekApiKey: '',
   deepseekBaseUrl: 'https://api.deepseek.com',
   deepseekModel: 'deepseek-chat',
+  dashscopeApiKey: '',
   searchApiKey: '',
   temperature: 0.7
 }

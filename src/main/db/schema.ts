@@ -124,4 +124,26 @@ CREATE TABLE IF NOT EXISTS offer_ratings (
   sources TEXT DEFAULT '',
   created_at TEXT DEFAULT (datetime('now','localtime'))
 );
+
+CREATE TABLE IF NOT EXISTS reminders (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  company TEXT DEFAULT '',
+  stage TEXT DEFAULT '',
+  deadline TEXT DEFAULT '',
+  done INTEGER DEFAULT 0,
+  created_at TEXT DEFAULT (datetime('now','localtime'))
+);
+
+CREATE TABLE IF NOT EXISTS mock_interviews (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT DEFAULT '',
+  direction TEXT DEFAULT '',
+  style TEXT DEFAULT '',
+  resume_text TEXT DEFAULT '',
+  jd_text TEXT DEFAULT '',
+  transcript TEXT DEFAULT '',
+  report_markdown TEXT DEFAULT '',
+  score INTEGER DEFAULT 0,
+  created_at TEXT DEFAULT (datetime('now','localtime'))
+);
 `

@@ -8,6 +8,8 @@ import { Application, APPLICATION_STATUS } from '../types'
 const STATUS_COLOR: Record<string, string> = {
   待投递: 'default',
   已投递: 'blue',
+  测评: 'gold',
+  AI面: 'lime',
   笔试: 'cyan',
   一面: 'geekblue',
   二面: 'purple',

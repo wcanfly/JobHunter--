@@ -71,7 +71,46 @@ const api = {
     }
   },
   file: {
-    import: () => ipcRenderer.invoke('file:import')
+    import: () => ipcRenderer.invoke('file:import'),
+    saveMarkdown: (input: { defaultName: string; content: string }) =>
+      ipcRenderer.invoke('file:saveMarkdown', input)
+  },
+  interview: {
+    types: () => ipcRenderer.invoke('interview:types'),
+    tones: () => ipcRenderer.invoke('interview:tones'),
+    directions: () => ipcRenderer.invoke('interview:directions'),
+    systemPrompt: (input: {
+      type: { name: string; persona: string }
+      tone: { name: string; persona: string }
+      direction: string
+      jd: string
+      resume: string
+      outlineText: string
+    }) => ipcRenderer.invoke('ai:interviewSystemPrompt', input),
+    outline: (input: { direction: string; jd: string; resume: string; styleHint: string }) =>
+      ipcRenderer.invoke('ai:interviewOutline', input),
+    judgeProbe: (question: string, answer: string) =>
+      ipcRenderer.invoke('ai:judgeProbe', question, answer),
+    report: (input: { direction: string; jd: string; resume: string; transcript: string }) =>
+      ipcRenderer.invoke('ai:interviewReport', input)
+  },
+  speech: {
+    asrStart: () => ipcRenderer.invoke('speech:asrStart'),
+    asrSendAudio: (id: string, pcm: ArrayBuffer) =>
+      ipcRenderer.send('speech:asrSendAudio', { id, pcm }),
+    asrStop: (id: string) => ipcRenderer.send('speech:asrStop', id),
+    asrOnResult: (cb: (p: { id: string; text: string; isFinal: boolean }) => void) => {
+      const handler = (_e: unknown, p: { id: string; text: string; isFinal: boolean }): void =>
+        cb(p)
+      ipcRenderer.on('speech:asrResult', handler)
+      return () => ipcRenderer.removeListener('speech:asrResult', handler)
+    },
+    asrOnError: (cb: (p: { id: string; message: string }) => void) => {
+      const handler = (_e: unknown, p: { id: string; message: string }): void => cb(p)
+      ipcRenderer.on('speech:asrError', handler)
+      return () => ipcRenderer.removeListener('speech:asrError', handler)
+    },
+    tts: (text: string, voice?: string) => ipcRenderer.invoke('speech:tts', text, voice)
   }
 }
 

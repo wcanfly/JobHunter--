@@ -10,6 +10,8 @@ import Interviews from './pages/Interviews'
 import Records from './pages/Records'
 import Learning from './pages/Learning'
 import OfferRating from './pages/OfferRating'
+import MockInterview from './pages/MockInterview'
+import InterviewReport from './pages/InterviewReport'
 
 function App(): JSX.Element {
   return (
@@ -31,6 +33,8 @@ function App(): JSX.Element {
             <Route path="/match" element={<Match />} />
             <Route path="/interviews" element={<Interviews />} />
             <Route path="/records" element={<Records />} />
+            <Route path="/mock-interview" element={<MockInterview />} />
+            <Route path="/mock-interview-report" element={<InterviewReport />} />
             <Route path="/learning" element={<Learning />} />
             <Route path="/offer" element={<OfferRating />} />
             <Route path="*" element={<Navigate to="/" replace />} />

@@ -39,6 +39,15 @@ export interface Interview {
   created_at: string
 }
 
+export interface Reminder {
+  id: number
+  company: string
+  stage: string
+  deadline: string
+  done: number
+  created_at: string
+}
+
 export interface InterviewRecord {
   id: number
   application_id: number | null
@@ -54,7 +63,7 @@ export interface InterviewRecord {
 }
 
 // 投递状态流转顺序
-export const APPLICATION_STATUS = ['待投递', '已投递', '笔试', '一面', '二面', '三面', 'HR面', 'Offer', '终止流程']
+export const APPLICATION_STATUS = ['待投递', '已投递', '测评', 'AI面', '笔试', '一面', '二面', '三面', 'HR面', 'Offer', '终止流程']
 
 // 求职方向
 export const DIRECTIONS = ['后端', '前端', '算法', 'AI应用', 'AI全栈', '产品', '其他']
@@ -181,4 +190,67 @@ export interface ResumeRatingResult {
   strengths: string[]
   weaknesses: string[]
   suggestions: string[]
+}
+
+// ==================== AI 模拟面试 ====================
+
+export interface JD {
+  id: number
+  company: string
+  title: string
+  description: string
+  source: string
+  created_at: string
+}
+
+export interface InterviewerType {
+  id: string
+  name: string
+  persona: string
+  unlimitedProbe: boolean
+}
+
+export interface InterviewerTone {
+  id: string
+  name: string
+  persona: string
+}
+
+export interface InterviewOutlineItem {
+  question: string
+  probe_points: string[]
+}
+
+export interface InterviewReportQuestion {
+  question: string
+  answer_original: string
+  answer_summary: string
+  score: number
+  is_answered_well: boolean
+  why_not_well: string
+  analysis: string
+  standard_answer: string
+}
+
+export interface InterviewReport {
+  overall_score: number
+  overall_comment: string
+  strengths: string[]
+  weaknesses: string[]
+  questions: InterviewReportQuestion[]
+  suggestions: string[]
+  interview_notes: string
+}
+
+export interface MockInterviewRecord {
+  id: number
+  title: string
+  direction: string
+  style: string
+  resume_text: string
+  jd_text: string
+  transcript: string
+  report_markdown: string
+  score: number
+  created_at: string
 }

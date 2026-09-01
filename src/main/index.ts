@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow } from 'electron'
+import { app, shell, BrowserWindow, session } from 'electron'
 import { join } from 'path'
 import { writeFileSync } from 'fs'
 import { initDatabase } from './db'
@@ -53,6 +53,12 @@ app.whenReady().then(async () => {
     }
   }
   registerIpcHandlers()
+
+  // 放行麦克风权限（AI 模拟面试录音用）
+  session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback) => {
+    if (permission === 'media') return callback(true)
+    callback(false)
+  })
 
   createWindow()
 
