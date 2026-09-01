@@ -22,6 +22,8 @@
 | AI 模拟面试 | 语音对话模拟面试：实时语音识别/合成、数字人、自动评分报告 |
 
 ---
+<img width="1881" height="1209" alt="image" src="https://github.com/user-attachments/assets/b726d6f8-2ea4-46b1-be05-4325e60abec9" />
+
 
 ## 🧩 模块介绍
 
